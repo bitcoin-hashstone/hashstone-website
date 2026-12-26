@@ -174,7 +174,7 @@ over from Hashcover.
   the Delving Bitcoin thread this work responds to
 - [hashcover.space](https://hashcover.space): block explorer for SHRINCSnet, the
   Hashstone signet
-- [GitHub](https://github.com/bitcoin-hashcover): everything else
+- [GitHub](https://github.com/bitcoin-hashstone): everything else
 
 ## Get involved
 
