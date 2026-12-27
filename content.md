@@ -1,6 +1,6 @@
 ---
 subtitle: A proposal to safeguard Bitcoin from an ECC break with minimal risk.
-updated: Dec 19 2026
+updated: Dec 27 2026
 ---
 
 An important step for Bitcoin is generalizing its security beyond the lifetime of a
@@ -8,7 +8,7 @@ single crypto system. While we are not aware of any substantiated evidence for a
 break, caution and planning are still reasonable.
 
 **Hashstone** is a proposal that prepares Bitcoin for the possibility of an ECC weakness
-in the least invasive way.  It is a subset of [the Waystone
+in the least invasive way.  It is an alternative to [the Waystone
 proposal](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789) by
 other Bitcoin developers.
 
@@ -41,15 +41,15 @@ Hashstone is a simple proposal that implements three changes in Bitcoin:
 2. [SHRINCS](https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md)
    signature verification: a compact hash-based signature
    scheme that is quantum-resistant.
-3. 521r curve verification will be added to
-   `CHECKSIG` et al. in tapscript using a Schnorr-based secp521r1
+3. P-521 curve verification will be added to
+   `CHECKSIG` et al. in tapscript leaf version `0xc2` using a Schnorr-based secp521r1
    signature scheme (66-byte public keys and 132-byte signatures).
 
 There will be no other major changes included in the proposal.
 
 ## Roadmap
 
-- Develop initial implementation and any accompanying BIPs
+- Review the initial implementation and accompanying BIPs
     - BIPs: [`bitcoin-hashstone/bips`](https://github.com/bitcoin-hashstone/bips/pull/4)
     - Implementation: [`bitcoin-hashstone/bitcoin`](https://github.com/bitcoin-hashstone/bitcoin/pulls),
       [`rbitcoin`](https://github.com/rbitcoin-org/rbitcoin)
@@ -71,7 +71,7 @@ important to highlight.
 Hashstone allows standalone secp256k1 usage in P2MR. 
 
 Waystone on the other hand requires every P2MR key to include secp521r1, SHRINCS, or a
-hybrid of those. Its changes effectively retire secp256k1 in new output types, despite
+hybrid of those. Its changes effectively retire standalone secp256k1 in new output types, despite
 the fact that there are currently no known weaknesses with Bitcoin's existing ECC
 scheme.
 
@@ -84,7 +84,7 @@ secp-alone leaf and then an alternate leaf that is some combination of 521r and/
 SHRINCS.
 
 Provided the user is not reusing addresses, this allows them to spend bitcoin as they do
-today -- with a highly efficient signature scheme -- while having automatic fallbacks to
+today -- with a highly efficient signature scheme -- while having fallbacks to
 different crypto systems which are allegedly harder to attack but have larger witness
 sizes.
 
@@ -102,13 +102,14 @@ the new scripting environment.
 ### Familiar verification opcodes
 
 Hashstone extends signature check verification semantics in a way that is cohesive with
-existing script design and usage. In the case of 521r ECC, we simply "overload"
-`CHECKSIG` to differentiate verification behavior based on public key size: a
-66-byte key is a 521r key.
+existing script design and usage. In [leaf version `0xc2`](https://github.com/bitcoin-hashstone/bips/blob/hashstone/bip-tapscript-c2.md),
+we simply "overload" `CHECKSIG`, `CHECKSIGVERIFY` and `CHECKSIGADD` to differentiate
+verification behavior based on public key size. A 32-byte key is a secp256k1 key,
+a 48-byte key is a SHRINCS key and a 66-byte key is a P-521 key.
 
-For SHRINCS, we add a dedicated opcode. This allows us to keep the large witness
-elements necessary for SHRINCS confined to a single opcode, and makes all changes
-backwards compatible to a P2TR environment.
+This leaf version works in both P2TR and P2MR and allows stack elements of up to
+6,000 bytes to accommodate SHRINCS signatures. We leave `0xc0` unchanged and add
+no new opcodes.
 
 Waystone, on the other hand, defines "blessed" combined key and signature types for
 P-521 + SHRINCS and for variants that add secp256k1. We find this to be needlessly
@@ -139,15 +140,15 @@ improvements.
 
 ### A simpler path
 
-We believe that simply giving users an additional ECC option and a new SHRINCS
-verification opcode in the familiar Bitcoin script context has a number of benefits: it
+We believe that simply giving users an additional ECC option and SHRINCS
+verification in the familiar Bitcoin script context has a number of benefits: it
 simplifies this change, wallet implementors retain optionality, and any number of
 existing scripting capabilities can make use of P2MR.
 
 
 ## Implementation philosophy {#implementation}
 
-We will prepare an implementation of the proposal based upon the Bitcoin Core
+We have prepared an implementation of the proposal based upon the Bitcoin Core
 repository, and have implementations in
 [`rbitcoin`](https://github.com/rbitcoin-org/rbitcoin) and
 [Libbitcoin](https://github.com/libbitcoin/libbitcoin-system) as well.
@@ -162,9 +163,9 @@ over from Hashcover.
 - [`bitcoin-hashstone/bips`](https://github.com/bitcoin-hashstone/bips/pull/4):
   draft BIPs
 - [`rbitcoin`](https://github.com/rbitcoin-org/rbitcoin): a second implementation
-- [`libsecp521r1`](https://github.com/rbitcoin-org/libsecp521r1): likely 521r curve
+- [`libsecp521r1`](https://github.com/rbitcoin-org/libsecp521r1): P-521 curve
   implementation
-- [`libbitcoin-system#2242`](https://github.com/libbitcoin/libbitcoin-system/pull/2242):
+- [`libbitcoin-system#2278`](https://github.com/libbitcoin/libbitcoin-system/pull/2278):
   Hashstone support in Libbitcoin
 - [SHRINCS](https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md): the
   signature scheme specification
